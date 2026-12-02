@@ -1,0 +1,66 @@
+name: sales_performance_sv
+
+tables:
+  - name: sales_orders
+    base_table: SALES_ORDERS
+
+  - name: customers
+    base_table: CUSTOMERS
+
+  - name: products
+    base_table: PRODUCTS
+
+relationships:
+  - left_table: sales_orders
+    right_table: customers
+    join_condition: sales_orders.customer_id = customers.customer_id
+
+  - left_table: sales_orders
+    right_table: products
+    join_condition: sales_orders.product_id = products.product_id
+
+dimensions:
+
+  - name: region
+    expr: customers.region
+
+  - name: customer_segment
+    expr: customers.segment
+
+  - name: product_category
+    expr: products.category
+
+  - name: product_name
+    expr: products.product_name
+
+  - name: order_date
+    expr: sales_orders.order_date
+
+metrics:
+
+  - name: gross_sales
+    expr: SUM(sales_orders.gross_amount)
+
+  - name: total_discount
+    expr: SUM(sales_orders.discount_amount)
+
+  - name: total_returns
+    expr: SUM(sales_orders.return_amount)
+
+  - name: net_sales
+    expr: SUM(
+            sales_orders.gross_amount
+            - sales_orders.discount_amount
+            - sales_orders.return_amount
+          )
+
+  - name: order_count
+    expr: COUNT(DISTINCT sales_orders.order_id)
+
+  - name: return_rate_pct
+    expr: ROUND(
+            SUM(sales_orders.return_amount)
+            / NULLIF(SUM(sales_orders.gross_amount),0)
+            * 100,
+            2
+          )

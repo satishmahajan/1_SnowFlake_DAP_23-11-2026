@@ -1,0 +1,44 @@
+Semantic view (Database Object)
+
+			- Is a structured definition of business meaning such as 
+			
+				- metrics, dimensions, facts, and entity relationships
+				- layered over raw tables or lakehouse data so BI tools, SQL queries, and AI agents interpret data consistently.
+				- Native Snowflake schema-level object created via SQL
+				- Controlled directly by Snowflake roles
+				- Supports synonyms, comments, verified queries, and custom instructions
+				- Strictly read-only analytical objects designed for querying metrics and dimensions.
+				- Metadata-only abstraction: 
+					A semantic view does not store rows of data itself; it stores business definitions, joins, and aggregation rules over underlying 						tables.
+
+			- Core Building Blocks
+
+				- Logical tables & relationships
+					Map physical tables to business entities (Logical tables )and define explicit join paths.
+
+			- Facts 
+					Row-level quantitative attributes before aggregation (such as an order amount).
+
+				- Dimensions
+					Categorical attributes used to filter or group data (such as region, product category, or date).
+
+				- Metrics: Aggregated business KPIs built from facts (such as total or net revenue).
+	
+					AI & BI context Often includes synonyms, descriptions, sample values, and verified queries to reduce guesswork and AI 							hallucinations
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Semantic Model (YAML File)
+
+			- Standalone .yaml configuration file stored in a Snowflake stage
+
+			- Cannot be queried directly with SQL; requires an API or agent like Cortex Analyst Snowflake Docs.
+
+			- Primarily built for Cortex Analyst
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+If you write that .yaml file and then run Snowflake's migration function (SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML) to load it into your database schema, the resulting database object becomes a Semantic View, even though its source was a YAML
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+			

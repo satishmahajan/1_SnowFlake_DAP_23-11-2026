@@ -1,0 +1,70 @@
+name: CUSTOMER_EXPERIENCE_SV
+tables:
+  - name: CUSTOMERS
+    base_table:
+      database: AI_SOLUTION_DESIGN_LAB
+      schema: LAB
+      table: CUSTOMERS
+    primary_key:
+      columns:
+        - CUSTOMER_ID
+    dimensions:
+      - name: CUSTOMER_NAME
+        description: Customer Name
+        expr: customers.CUSTOMER_NAME
+        data_type: VARCHAR(200)
+        access_modifier: public_access
+      - name: REGION
+        description: Region
+        expr: customers.REGION
+        data_type: VARCHAR(50)
+        access_modifier: public_access
+      - name: SEGMENT
+        description: Customer Segment
+        expr: customers.SEGMENT
+        data_type: VARCHAR(50)
+        access_modifier: public_access
+  - name: FEEDBACK
+    base_table:
+      database: AI_SOLUTION_DESIGN_LAB
+      schema: LAB
+      table: CUSTOMER_FEEDBACK
+    primary_key:
+      columns:
+        - FEEDBACK_ID
+    dimensions:
+      - name: DEPOT_CODE
+        description: Depot Code
+        expr: feedback.DEPOT_CODE
+        data_type: VARCHAR(20)
+        access_modifier: public_access
+      - name: FEEDBACK_DATE
+        description: Feedback Date
+        expr: feedback.FEEDBACK_DATE
+        data_type: DATE
+        access_modifier: public_access
+      - name: FEEDBACK_TEXT
+        synonyms:
+          - complaints
+          - issues
+          - customer comments
+        description: Customer Feedback
+        expr: feedback.FEEDBACK_TEXT
+        data_type: VARCHAR(5000)
+        access_modifier: public_access
+    metrics:
+      - name: FEEDBACK_COUNT
+        description: Total Feedback
+        expr: COUNT(feedback.FEEDBACK_ID)
+        access_modifier: public_access
+      - name: UNIQUE_CUSTOMERS
+        description: Customers Providing Feedback
+        expr: COUNT(DISTINCT feedback.CUSTOMER_ID)
+        access_modifier: public_access
+relationships:
+  - name: FEEDBACK_TO_CUSTOMERS
+    left_table: FEEDBACK
+    right_table: CUSTOMERS
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
