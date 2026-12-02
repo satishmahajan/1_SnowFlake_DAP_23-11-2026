@@ -1,0 +1,88 @@
+-- PURPOSE: Create the shared training database, schema and sample data used by Labs 1.1 through 1.5.
+
+
+CREATE DATABASE IF NOT EXISTS AI_SOLUTION_DESIGN_LAB;
+CREATE SCHEMA IF NOT EXISTS AI_SOLUTION_DESIGN_LAB.LAB;
+ 
+USE DATABASE AI_SOLUTION_DESIGN_LAB;
+USE SCHEMA LAB;
+
+CREATE STAGE IF NOT EXISTS AI_SOLUTION_DESIGN_LAB.LAB.SV_Stage
+    DIRECTORY  = (ENABLE = TRUE)
+    ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')
+    COMMENT    = 'Stage for Uploading Source YAML file for semantic View Testing';
+
+    drop stage AI_SOLUTION_DESIGN_LAB.LAB.SALES_STG;
+ 
+CREATE OR REPLACE TABLE CUSTOMERS (
+  CUSTOMER_ID    NUMBER(10,0) NOT NULL,
+  CUSTOMER_NAME  VARCHAR(200),
+  REGION         VARCHAR(50),
+  SEGMENT        VARCHAR(50),
+  IS_INTERNAL    BOOLEAN,
+  CONSTRAINT PK_CUSTOMERS PRIMARY KEY (CUSTOMER_ID)
+);
+ 
+CREATE OR REPLACE TABLE PRODUCTS (
+  PRODUCT_ID     NUMBER(10,0) NOT NULL,
+  PRODUCT_NAME   VARCHAR(200),
+  CATEGORY       VARCHAR(50),
+  CONSTRAINT PK_PRODUCTS PRIMARY KEY (PRODUCT_ID)
+);
+ 
+CREATE OR REPLACE TABLE SALES_ORDERS (
+  ORDER_ID       NUMBER(12,0) NOT NULL,
+  CUSTOMER_ID    NUMBER(10,0),
+  PRODUCT_ID     NUMBER(10,0),
+  ORDER_DATE     DATE,
+  GROSS_AMOUNT   NUMBER(18,2),
+  DISCOUNT_AMOUNT NUMBER(18,2),
+  RETURN_AMOUNT  NUMBER(18,2),
+  ORDER_STATUS   VARCHAR(20),
+  CONSTRAINT PK_SALES_ORDERS PRIMARY KEY (ORDER_ID)
+);
+ 
+CREATE OR REPLACE TABLE CUSTOMER_FEEDBACK (
+  FEEDBACK_ID    NUMBER(12,0) NOT NULL,
+  CUSTOMER_ID    NUMBER(10,0),
+  FEEDBACK_DATE  DATE,
+  DEPOT_CODE     VARCHAR(20),
+  FEEDBACK_TEXT  VARCHAR(5000),
+  CONSTRAINT PK_CUSTOMER_FEEDBACK PRIMARY KEY (FEEDBACK_ID)
+);
+
+-- PURPOSE: Load a small, deterministic sample data set for the labs.
+ 
+INSERT INTO CUSTOMERS VALUES
+  (1,'Northwind Freight','North','Enterprise',FALSE),
+  (2,'Baltic Retail Group','North','Mid-Market',FALSE),
+  (3,'Alpine Wholesale','South','Enterprise',FALSE),
+  (4,'Harbour Supplies','East','SMB',FALSE),
+  (5,'Internal Test Account','West','Internal',TRUE);
+ 
+INSERT INTO PRODUCTS VALUES
+  (10,'Pallet Wrap 500m','Packaging'),
+  (11,'Steel Strapping','Packaging'),
+  (12,'Cold Chain Liner','Cold Chain');
+ 
+INSERT INTO SALES_ORDERS VALUES
+  (1001,1,10,'2026-01-15',120000.00,5000.00,0.00,'SHIPPED'),
+  (1002,1,11,'2026-02-11', 80000.00,2000.00,4000.00,'SHIPPED'),
+  (1003,2,10,'2026-02-20', 45000.00,1000.00,0.00,'SHIPPED'),
+  (1004,3,12,'2026-03-02',210000.00,9000.00,0.00,'SHIPPED'),
+  (1005,4,11,'2026-03-18', 15000.00, 500.00,1500.00,'CANCELLED'),
+  (1006,1,12,'2026-04-05', 60000.00,3000.00,0.00,'SHIPPED'),
+  (1007,3,10,'2026-04-22',175000.00,7000.00,2000.00,'SHIPPED'),
+  (1008,2,12,'2026-05-09', 38000.00, 800.00,0.00,'SHIPPED');
+ 
+INSERT INTO CUSTOMER_FEEDBACK VALUES
+  (5001,1,'2026-04-02','DEP-NORTH-1',
+   'Third late delivery this month. Driver arrived after the dock closed.'),
+  (5002,2,'2026-04-11','DEP-NORTH-1',
+   'Pallets arrived damaged, wrap had been cut open in transit.'),
+  (5003,3,'2026-04-19','DEP-SOUTH-2',
+   'Invoice did not match the delivery note. Took two weeks to resolve.'),
+  (5004,4,'2026-05-01','DEP-EAST-1',
+   'Cold chain liner was warm on arrival, product had to be scrapped.'),
+  (5005,1,'2026-05-14','DEP-NORTH-1',
+   'Delivery was on time and the driver was helpful. No issues.');
