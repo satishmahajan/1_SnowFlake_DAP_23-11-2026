@@ -1,0 +1,322 @@
+name: SALES_ORDERS_PRODUCTS_SV
+description: >-
+  Order-level sales analytics for the AI Solution Design Lab. Combines sales orders
+  (AI_SOLUTION_DESIGN_LAB.LAB.SALES_ORDERS, one row per order) with the product catalog
+  (AI_SOLUTION_DESIGN_LAB.LAB.PRODUCTS, one row per product) to analyze gross sales,
+  discounts, returns, and net sales by product, product category, customer, order status,
+  and order date. Each order contains exactly one product. Net sales is defined as
+  gross amount minus discount amount minus return amount. Amounts are stored in the
+  base currency with 2 decimal places. Owner: AI Solution Design Lab team.
+execute_as: OWNER
+tables:
+  - name: PRODUCTS
+    description: >-
+      Product catalog / dimension table. One row per product (grain: PRODUCT_ID).
+      Provides product name and product category for slicing sales. Current categories
+      are 'Packaging' and 'Cold Chain'.
+    synonyms:
+      - product catalog
+      - items
+      - SKUs
+    base_table:
+      database: AI_SOLUTION_DESIGN_LAB
+      schema: LAB
+      table: PRODUCTS
+    primary_key:
+      columns:
+        - PRODUCT_ID
+    dimensions:
+      - name: CATEGORY
+        synonyms:
+          - product category
+          - product line
+          - product group
+        description: >-
+          Product category / product line used to group products. Known values:
+          'Packaging', 'Cold Chain' (case-sensitive, title case).
+        expr: CATEGORY
+        data_type: VARCHAR(50)
+        access_modifier: public_access
+        sample_values:
+          - Packaging
+          - Cold Chain
+        is_enum: true
+      - name: PRODUCT_ID
+        synonyms:
+          - product key
+          - SKU id
+        description: Unique identifier of the product. Join key to SALES_ORDERS.PRODUCT_ID.
+        expr: PRODUCT_ID
+        data_type: "NUMBER(10,0)"
+        access_modifier: public_access
+        sample_values:
+          - "10"
+          - "11"
+          - "12"
+      - name: PRODUCT_NAME
+        synonyms:
+          - product
+          - item name
+          - SKU name
+        description: >-
+          Human-readable product name. Use this (not PRODUCT_ID) when presenting results
+          by product. Examples: 'Pallet Wrap 500m', 'Steel Strapping', 'Cold Chain Liner'.
+        expr: PRODUCT_NAME
+        data_type: VARCHAR(200)
+        access_modifier: public_access
+        sample_values:
+          - Pallet Wrap 500m
+          - Steel Strapping
+          - Cold Chain Liner
+  - name: SALES_ORDERS
+    description: >-
+      Sales order fact table. One row per order (grain: ORDER_ID); each order references a
+      single product and a single customer. Holds gross, discount, and return amounts plus
+      order status and order date. Includes cancelled orders, which should normally be
+      excluded from revenue reporting unless explicitly requested.
+    synonyms:
+      - orders
+      - sales
+      - transactions
+      - order lines
+    base_table:
+      database: AI_SOLUTION_DESIGN_LAB
+      schema: LAB
+      table: SALES_ORDERS
+    primary_key:
+      columns:
+        - ORDER_ID
+    dimensions:
+      - name: CUSTOMER_ID
+        synonyms:
+          - customer
+          - client id
+          - account id
+        description: >-
+          Identifier of the customer who placed the order. No customer name table is
+          available in this view, so report customers by ID.
+        expr: CUSTOMER_ID
+        data_type: "NUMBER(10,0)"
+        access_modifier: public_access
+        sample_values:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+      - name: ORDER_ID
+        synonyms:
+          - order number
+          - order key
+        description: Unique identifier of the sales order. Count distinct ORDER_ID to count orders.
+        expr: ORDER_ID
+        data_type: "NUMBER(12,0)"
+        access_modifier: public_access
+        sample_values:
+          - "1001"
+          - "1002"
+          - "1003"
+      - name: ORDER_STATUS
+        synonyms:
+          - status
+          - fulfillment status
+          - order state
+        description: >-
+          Lifecycle status of the order. Known values (uppercase): 'SHIPPED', 'CANCELLED'.
+          Only SHIPPED orders count as realized revenue.
+        expr: ORDER_STATUS
+        data_type: VARCHAR(20)
+        access_modifier: public_access
+        sample_values:
+          - SHIPPED
+          - CANCELLED
+        is_enum: true
+      - name: PRODUCT_ID
+        description: Foreign key to PRODUCTS.PRODUCT_ID identifying the product ordered.
+        expr: PRODUCT_ID
+        data_type: "NUMBER(10,0)"
+        access_modifier: public_access
+    time_dimensions:
+      - name: ORDER_DATE
+        synonyms:
+          - order date
+          - sale date
+          - transaction date
+          - date
+        description: >-
+          Calendar date the order was placed. Use for all time-based analysis (month,
+          quarter, year, YTD). Current data covers January 2026 through May 2026.
+        expr: ORDER_DATE
+        data_type: DATE
+        access_modifier: public_access
+        sample_values:
+          - "2026-01-15"
+          - "2026-03-02"
+          - "2026-05-09"
+    facts:
+      - name: DISCOUNT_AMOUNT
+        synonyms:
+          - discount
+          - markdown
+          - price reduction
+        description: Discount applied to the order, in base currency. Non-negative; subtract from gross.
+        expr: DISCOUNT_AMOUNT
+        data_type: "NUMBER(18,2)"
+        access_modifier: public_access
+      - name: GROSS_AMOUNT
+        synonyms:
+          - gross sales
+          - gross revenue
+          - list amount
+          - order value
+        description: Gross order value before discounts and returns, in base currency.
+        expr: GROSS_AMOUNT
+        data_type: "NUMBER(18,2)"
+        access_modifier: public_access
+      - name: RETURN_AMOUNT
+        synonyms:
+          - returns
+          - refunds
+          - returned value
+        description: Value of goods returned against the order, in base currency. 0 when nothing was returned.
+        expr: RETURN_AMOUNT
+        data_type: "NUMBER(18,2)"
+        access_modifier: public_access
+      - name: NET_AMOUNT
+        synonyms:
+          - net sales
+          - net revenue
+        description: Order-level net amount = GROSS_AMOUNT - DISCOUNT_AMOUNT - RETURN_AMOUNT.
+        expr: GROSS_AMOUNT - DISCOUNT_AMOUNT - RETURN_AMOUNT
+        data_type: "NUMBER(18,2)"
+        access_modifier: public_access
+    metrics:
+      - name: TOTAL_GROSS_SALES
+        synonyms:
+          - gross sales
+          - gross revenue
+          - total sales
+        description: Sum of gross order value before discounts and returns.
+        expr: SUM(SALES_ORDERS.GROSS_AMOUNT)
+        access_modifier: public_access
+      - name: TOTAL_DISCOUNT
+        synonyms:
+          - total discounts
+          - discount given
+        description: Sum of discounts applied across orders.
+        expr: SUM(SALES_ORDERS.DISCOUNT_AMOUNT)
+        access_modifier: public_access
+      - name: TOTAL_RETURNS
+        synonyms:
+          - total refunds
+          - returned sales
+        description: Sum of returned value across orders.
+        expr: SUM(SALES_ORDERS.RETURN_AMOUNT)
+        access_modifier: public_access
+      - name: TOTAL_NET_SALES
+        synonyms:
+          - net sales
+          - net revenue
+          - revenue
+        description: >-
+          Gross sales minus discounts minus returns. Default definition of "revenue" or
+          "sales" for this view.
+        expr: SUM(SALES_ORDERS.GROSS_AMOUNT - SALES_ORDERS.DISCOUNT_AMOUNT - SALES_ORDERS.RETURN_AMOUNT)
+        access_modifier: public_access
+      - name: ORDER_COUNT
+        synonyms:
+          - number of orders
+          - order volume
+          - orders
+        description: Count of distinct orders.
+        expr: COUNT(DISTINCT SALES_ORDERS.ORDER_ID)
+        access_modifier: public_access
+      - name: CUSTOMER_COUNT
+        synonyms:
+          - number of customers
+          - unique customers
+        description: Count of distinct customers who placed orders.
+        expr: COUNT(DISTINCT SALES_ORDERS.CUSTOMER_ID)
+        access_modifier: public_access
+      - name: AVERAGE_ORDER_VALUE
+        synonyms:
+          - AOV
+          - avg order value
+        description: Average gross amount per order (total gross sales / number of orders).
+        expr: SUM(SALES_ORDERS.GROSS_AMOUNT) / NULLIF(COUNT(DISTINCT SALES_ORDERS.ORDER_ID), 0)
+        access_modifier: public_access
+      - name: DISCOUNT_RATE
+        synonyms:
+          - discount percentage
+          - discount %
+        description: Total discounts as a fraction of total gross sales (0-1).
+        expr: SUM(SALES_ORDERS.DISCOUNT_AMOUNT) / NULLIF(SUM(SALES_ORDERS.GROSS_AMOUNT), 0)
+        access_modifier: public_access
+      - name: RETURN_RATE
+        synonyms:
+          - return percentage
+          - return %
+          - refund rate
+        description: Total returns as a fraction of total gross sales (0-1).
+        expr: SUM(SALES_ORDERS.RETURN_AMOUNT) / NULLIF(SUM(SALES_ORDERS.GROSS_AMOUNT), 0)
+        access_modifier: public_access
+    filters:
+      - name: SHIPPED_ORDERS
+        synonyms:
+          - completed orders
+          - fulfilled orders
+          - valid orders
+        description: Only orders with status SHIPPED (realized sales).
+        expr: SALES_ORDERS.ORDER_STATUS = 'SHIPPED'
+      - name: CANCELLED_ORDERS
+        synonyms:
+          - cancelled
+          - canceled orders
+        description: Only orders with status CANCELLED.
+        expr: SALES_ORDERS.ORDER_STATUS = 'CANCELLED'
+      - name: ORDERS_WITH_RETURNS
+        synonyms:
+          - returned orders
+          - refunded orders
+        description: Orders that had any returned value (RETURN_AMOUNT > 0).
+        expr: SALES_ORDERS.RETURN_AMOUNT > 0
+      - name: DISCOUNTED_ORDERS
+        synonyms:
+          - orders with discount
+        description: Orders that received a discount (DISCOUNT_AMOUNT > 0).
+        expr: SALES_ORDERS.DISCOUNT_AMOUNT > 0
+      - name: HIGH_VALUE_ORDERS
+        synonyms:
+          - large orders
+          - big orders
+        description: Orders with gross amount of 100,000 or more.
+        expr: SALES_ORDERS.GROSS_AMOUNT >= 100000
+      - name: CURRENT_YEAR_ORDERS
+        synonyms:
+          - this year
+          - YTD
+          - year to date
+        description: Orders placed in the current calendar year up to today.
+        expr: SALES_ORDERS.ORDER_DATE >= DATE_TRUNC('YEAR', CURRENT_DATE()) AND SALES_ORDERS.ORDER_DATE <= CURRENT_DATE()
+relationships:
+  - name: SALES_ORDERS_TO_PRODUCTS
+    left_table: SALES_ORDERS
+    right_table: PRODUCTS
+    relationship_columns:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID
+module_custom_instructions:
+  sql_generation: |-
+    - "Revenue" or "sales" without a qualifier means TOTAL_NET_SALES (gross - discount - returns). Use TOTAL_GROSS_SALES only when the user says "gross".
+    - Exclude CANCELLED orders (apply ORDER_STATUS = 'SHIPPED') for any revenue, sales, AOV, discount-rate, or return-rate question unless the user explicitly asks about cancelled or all orders.
+    - ORDER_STATUS values are uppercase ('SHIPPED', 'CANCELLED'); CATEGORY values are title case ('Packaging', 'Cold Chain'). Use exact values, or ILIKE for user-typed text.
+    - Use ORDER_DATE for all time logic. Group months with DATE_TRUNC('MONTH', ORDER_DATE) and label them as YYYY-MM.
+    - When showing results by product, return PRODUCT_NAME (and CATEGORY when useful) rather than PRODUCT_ID.
+    - Round currency outputs to 2 decimals and rate metrics (DISCOUNT_RATE, RETURN_RATE) to 4 decimals, or show them as percentages with 2 decimals.
+    - For "top N" questions, ORDER BY the metric DESC and apply LIMIT N; default N = 5 if not specified.
+    - Always join SALES_ORDERS to PRODUCTS on PRODUCT_ID using the defined relationship; never cross join.
+  question_categorization: |-
+    - Answer questions about sales orders, products, product categories, customers (by ID), order status, discounts, returns, and net/gross sales over time.
+    - If the user asks for customer names, regions, sales reps, inventory, costs, or margin/profit, explain that this data is not available in this view (only order amounts, products, categories, and customer IDs are) and offer the closest available answer.
+    - If a question is ambiguous about the time period, assume all available data (currently January-May 2026) and state that assumption.
+    - If "sales" could mean either order count or amount, interpret it as TOTAL_NET_SALES and mention ORDER_COUNT as an alternative.
+    - Reject questions unrelated to sales or product data and suggest example questions such as "Net sales by category by month" or "Top products by return rate".
