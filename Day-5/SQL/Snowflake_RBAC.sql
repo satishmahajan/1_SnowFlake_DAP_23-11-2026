@@ -1,4 +1,6 @@
 -- Understanding inheritance with a concrete example:
+USE ROLE accountadmin;
+
 
 -- Step 1: Create roles
 CREATE ROLE READER_ROLE;   -- Can SELECT on reporting tables
@@ -37,41 +39,40 @@ SHOW GRANTS OF ROLE READER_ROLE;
 -- =============================================
 
 -- Create a regular analyst user
-CREATE USER priya_sharma
+CREATE USER jay_kumar
   PASSWORD              = 'Temp@2025!'
-  LOGIN_NAME            = 'priya.sharma@company.com'
-  DISPLAY_NAME          = 'Priya Sharma'
-  FIRST_NAME            = 'Priya'
-  LAST_NAME             = 'Sharma'
-  EMAIL                 = 'priya.sharma@company.com'
+  LOGIN_NAME            = 'jay.kumar@company.com'
+  DISPLAY_NAME          = 'Jay Kumar'
+  FIRST_NAME            = 'Jay'
+  LAST_NAME             = 'Kumar'
+  EMAIL                 = 'jay.kumar@company.com'
   DEFAULT_ROLE          = ANALYTICS_READER
-  DEFAULT_WAREHOUSE     = ANALYTICS_WH
+  DEFAULT_WAREHOUSE     = COMPUTE_WH
   DEFAULT_NAMESPACE     = SALES_DB.REPORTING
   MUST_CHANGE_PASSWORD  = TRUE   -- Force password change on first login
   COMMENT               = 'Senior Data Analyst - Finance Team';
 
-
+drop user jay_kumar;
 -- Modify an existing user
-ALTER USER priya_sharma SET DEFAULT_ROLE = SENIOR_ANALYST_ROLE;
-ALTER USER priya_sharma SET DEFAULT_WAREHOUSE = LARGE_ANALYTICS_WH;
-ALTER USER priya_sharma SET EMAIL = 'priya.sharma.new@company.com';
+ALTER USER jay_kumar SET DEFAULT_ROLE = SENIOR_ANALYST_ROLE;
+ALTER USER jay_kumar SET DEFAULT_WAREHOUSE = LARGE_ANALYTICS_WH;
 
 -- Disable a user (e.g., employee on leave)
-ALTER USER priya_sharma SET DISABLED = TRUE;
+ALTER USER jay_kumar SET DISABLED = TRUE;
 
 -- Re-enable
-ALTER USER priya_sharma SET DISABLED = FALSE;
+ALTER USER jay_kumar SET DISABLED = FALSE;
 
 -- Reset a user's password
-ALTER USER priya_sharma RESET PASSWORD;
+ALTER USER jay_kumar RESET PASSWORD;
 
 -- Drop a user (off-boarding)
-DROP USER priya_sharma;
+DROP USER jay_kumar;
 
 -- Useful inspection queries
 SHOW USERS;                                    -- All users in account
-DESC USER priya_sharma;                        -- User details
-SHOW GRANTS TO USER priya_sharma;             -- Roles granted to this user
+DESC USER jay_kumar;                        -- User details
+SHOW GRANTS TO USER jay_kumar;             -- Roles granted to this user
 
 -- In Snowflake, user management is the same for people and tools—but in real enterprises, we separate human users and service users. 
 
