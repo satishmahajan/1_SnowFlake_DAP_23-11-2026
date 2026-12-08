@@ -1,0 +1,9 @@
+Create a custom AI function named CUSTOMER_REVIEW_INTEL in CORTEX_DB.CORTEX_SC
+Input: one customer review_text string from CORTEX_SC.CUSTOMER_REVIEW
+Output: JSON with
+  sentiment  - one of positive, negative, neutral, mixed
+  category   - one of  defect, shipping_issue ,  support_failure ,  billing_issue ,  praise
+  issue      - the main problem in under 10 words, or "none"
+  summary    - one sentence
+Use the Direct approach (single AI_COMPLETE call).
+
