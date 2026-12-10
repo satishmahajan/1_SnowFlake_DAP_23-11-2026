@@ -212,7 +212,6 @@ select relative_path,
       *
     FROM
       docs_category_cte;
-
     -- Update cathegories
 
     update docs_chunks_table 
@@ -222,21 +221,25 @@ select relative_path,
 END;
 $$;
 
+-- [CHANGED] The DOCS stage directory table does not auto-refresh, so the task refreshes
+-- it first, then checks the streams (a WHEN clause would be checked before the refresh).
 create or replace task insert_delete_docs_task
     warehouse = COMPUTE_WH
     schedule = '5 minute'
-    when system$stream_has_data('delete_docs_stream')
-    or system$stream_has_data('insert_docs_stream')
     as
-    call insert_delete_docs_sp();
+    begin
+        alter stage docs refresh;
+        if (system$stream_has_data('delete_docs_stream')
+            or system$stream_has_data('insert_docs_stream')) then
+            call insert_delete_docs_sp();
+        end if;
+    end;
 
-alter task  insert_delete_docs_task resume;
+alter task insert_delete_docs_task resume;
 
--- execute before inserting new document or removing exsisting document 
-select * from delete_docs_stream;
-select * from insert_docs_stream;
+-- execute before inserting new document or removing 
 
---execute before inserting new document or removing exsisting document 
+--execute after inserting new document or removing exsisting document 
 
 select * from delete_docs_stream;
 select * from insert_docs_stream;
@@ -245,7 +248,6 @@ select * from insert_docs_stream;
 execute task insert_delete_docs_task;
 
 -- you may want to suspend the task to ensure it doesn’t try to run and consume resources:
-
 alter task insert_delete_docs_task suspend;
 
 --In order to avoid consuming credits, you can also drop the databse used for this guide.
